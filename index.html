@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>돼지게임 (The Pig Game) — 주사위 2개 버전</title>
+<style>
+:root{
+  --bg:#fbf4ee; --card:#ffffff; --ink:#2b2233; --sub:#7a6d80;
+  --line:#ead9df; --pink:#e2557d; --pink-l:#fde8ee; --gold:#e8a33d;
+  --green:#2f9e6f; --green-l:#e4f5ed; --red:#d94141; --red-l:#fdeaea;
+  --blue:#3a6ea5; --blue-l:#e8f0f8; --shadow:0 4px 18px rgba(80,40,60,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Pretendard","Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",
+    system-ui,-apple-system,sans-serif;
+  background:var(--bg); color:var(--ink);
+  font-size:17px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select{font-family:inherit;font-size:1rem}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 20px 60px}
+.hidden{display:none !important}
+
+/* ---------- 공통 요소 ---------- */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.logo{font-size:1.35rem;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo .pig{font-size:1.5rem}
+.spacer{flex:1}
+.btn{
+  padding:10px 18px;border-radius:12px;font-weight:700;font-size:.95rem;
+  background:var(--card);border:1.5px solid var(--line);transition:.15s;
+}
+.btn:hover{background:#fff;border-color:var(--pink);color:var(--pink)}
+.btn.ghost{background:transparent}
+.btn.primary{background:var(--pink);color:#fff;border-color:var(--pink)}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.btn.big{padding:18px 34px;font-size:1.25rem;border-radius:16px}
+.btn.stop{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.stop:hover{color:#fff;filter:brightness(1.08)}
+.btn:disabled{opacity:.35;cursor:not-allowed;filter:none !important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:20px;box-shadow:var(--shadow)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  background:var(--pink-l);color:var(--pink);font-size:.82rem;font-weight:700}
+
+/* ---------- 홈 ---------- */
+#home .hero{text-align:center;padding:26px 0 8px}
+#home h1{font-size:2.6rem;font-weight:800;letter-spacing:-.03em}
+#home h1 .en{font-size:1.1rem;color:var(--sub);font-weight:600;display:block;margin-top:6px;letter-spacing:0}
+#home .lead{color:var(--sub);margin-top:14px;font-size:1.02rem;line-height:1.75}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+.mode{padding:26px;text-align:left;border-radius:20px;background:var(--card);
+  border:2px solid var(--line);box-shadow:var(--shadow);transition:.18s}
+.mode:hover{border-color:var(--pink);transform:translateY(-3px)}
+.mode .ic{font-size:2.2rem}
+.mode h3{font-size:1.3rem;margin:10px 0 8px;font-weight:800}
+.mode p{color:var(--sub);font-size:.94rem;line-height:1.65}
+.setrow{display:flex;gap:22px;flex-wrap:wrap;align-items:center;margin-top:22px;
+  justify-content:center;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:16px 20px}
+.setrow label{font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{padding:7px 15px;font-weight:700;font-size:.9rem;background:#fff}
+.seg button.on{background:var(--pink);color:#fff}
+.num{width:78px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;
+  text-align:center;font-weight:700}
+
+/* ---------- 게임 헤더 ---------- */
+.ghead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.rbadge{background:var(--ink);color:#fff;padding:8px 16px;border-radius:12px;
+  font-weight:800;font-size:1.05rem}
+.rbadge small{opacity:.6;font-weight:600}
+
+/* ---------- 레이아웃 ---------- */
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.grid,.modes{grid-template-columns:1fr}}
+
+/* ---------- 주사위 ---------- */
+.stage{text-align:center;padding:22px 20px}
+.dice{display:flex;gap:22px;justify-content:center;margin:6px 0 16px}
+.die{width:104px;height:104px;background:#fff;border-radius:20px;
+  border:2px solid var(--line);box-shadow:0 6px 0 #e3d2d8, 0 10px 22px rgba(80,40,60,.13);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  padding:15px;transition:.12s}
+.die .p{width:17px;height:17px;border-radius:50%;background:var(--ink);align-self:center;justify-self:center}
+.die.one{border-color:var(--red);background:#fff5f5}
+.die.one .p{background:var(--red)}
+.die.rolling{animation:shake .38s infinite}
+@keyframes shake{
+  0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-11px) rotate(-9deg)}
+  50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-7px) rotate(8deg)}
+  100%{transform:translateY(0) rotate(0)}}
+.sum{font-size:.95rem;color:var(--sub);font-weight:700;min-height:24px}
+
+.pot{margin:14px auto 6px;background:var(--pink-l);border-radius:18px;padding:16px 20px;
+  display:inline-block;min-width:290px}
+.pot .lb{font-size:.9rem;color:var(--pink);font-weight:800;letter-spacing:.02em}
+.pot .v{font-size:3.6rem;font-weight:800;line-height:1.05;color:var(--pink);
+  font-variant-numeric:tabular-nums}
+.pot.danger{background:var(--red-l);animation:pulse .5s 2}
+.pot.danger .lb,.pot.danger .v{color:var(--red)}
+@keyframes pulse{50%{transform:scale(1.05)}}
+
+.msg{min-height:34px;font-weight:800;font-size:1.12rem;margin:8px 0 4px}
+.msg.bad{color:var(--red)}.msg.good{color:var(--green)}.msg.info{color:var(--blue)}
+.acts{display:flex;gap:14px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.hint{font-size:.82rem;color:var(--sub);margin-top:10px}
+kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;
+  padding:1px 7px;font-size:.8rem;font-family:inherit;font-weight:700}
+
+/* ---------- 수학 패널 ---------- */
+.panel h4{font-size:.95rem;font-weight:800;margin-bottom:12px;display:flex;
+  align-items:center;gap:7px}
+.panel h4 .tag{font-size:.72rem;background:var(--blue-l);color:var(--blue);
+  padding:2px 8px;border-radius:6px}
+.prow{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:.88rem}
+.prow .nm{width:112px;font-weight:700;flex:none}
+.prow .bar{flex:1;height:15px;background:#f2eaee;border-radius:8px;overflow:hidden}
+.prow .bar i{display:block;height:100%;border-radius:8px}
+.prow .vv{width:96px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;flex:none;
+  font-size:.83rem}
+.ev{margin-top:16px;padding:15px;border-radius:14px;background:var(--green-l);
+  border:1.5px solid #c8e8d9}
+.ev.neg{background:var(--red-l);border-color:#f4cccc}
+.ev .t{font-size:.85rem;font-weight:800;color:var(--green)}
+.ev.neg .t{color:var(--red)}
+.ev .big{font-size:1.85rem;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums;
+  line-height:1.2}
+.ev.neg .big{color:var(--red)}
+.ev .fm{font-size:.78rem;color:var(--sub);margin-top:7px;line-height:1.6;font-variant-numeric:tabular-nums}
+.mytotal{margin-top:12px;font-size:.85rem;display:flex;align-items:center;gap:9px;
+  color:var(--sub);font-weight:700;flex-wrap:wrap}
+
+/* ---------- 명단/플레이어 ---------- */
+.roster{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
+  font-weight:700;font-size:.88rem;display:flex;flex-direction:column;align-items:center;
+  min-width:74px;line-height:1.25;transition:.12s}
+.chip .sc{font-size:.75rem;color:var(--sub);font-weight:700}
+.chip.stand{background:var(--green-l);border-color:#9fd8bf}
+.chip.stand .sc{color:var(--green)}
+.chip.sit{background:#f5f1f3;color:#a99ba3}
+.chip.zero{background:var(--red-l);border-color:#f0bcbc}
+.chip:hover{transform:translateY(-2px)}
+
+.plist{display:flex;flex-direction:column;gap:9px}
+.pl{display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:14px;
+  border:1.5px solid var(--line);background:#fff}
+.pl.cur{border-color:var(--pink);background:var(--pink-l);box-shadow:0 0 0 3px rgba(226,85,125,.13)}
+.pl .av{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:.9rem;flex:none}
+.pl .nm{font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .tt{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.pl .tt small{font-size:.75rem;color:var(--sub);font-weight:700}
+
+/* ---------- 기록표 ---------- */
+table{width:100%;border-collapse:collapse;font-size:.87rem}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line);
+  font-variant-numeric:tabular-nums}
+th{font-weight:800;color:var(--sub);font-size:.78rem;background:#faf6f8}
+td.nm{text-align:left;font-weight:700}
+tr.tot td{border-top:2px solid var(--ink);border-bottom:none;font-weight:800;font-size:1rem;
+  padding-top:10px}
+.z{color:var(--red);font-weight:800}
+.dd{color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;font-size:.76rem;font-weight:800}
+.log{max-height:190px;overflow-y:auto;font-size:.84rem;line-height:1.85;color:var(--sub)}
+.log b{color:var(--ink)}
+
+/* ---------- 모달 ---------- */
+.ov{position:fixed;inset:0;background:rgba(43,34,51,.55);display:grid;place-items:center;
+  z-index:50;padding:20px;backdrop-filter:blur(3px)}
+.md{background:#fff;border-radius:22px;padding:30px;max-width:640px;width:100%;
+  max-height:86vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+.md h2{font-size:1.5rem;margin-bottom:14px;font-weight:800}
+.md ol{padding-left:20px;line-height:1.95;font-size:.95rem}
+.md ol li{margin-bottom:5px}
+.md .win{text-align:center}
+.md .win .trophy{font-size:3.4rem}
+.md .win h2{font-size:2.1rem;color:var(--pink);margin:8px 0}
+.tinput{width:100%;min-height:96px;padding:12px;border:1.5px solid var(--line);
+  border-radius:12px;font-family:inherit;font-size:.95rem;resize:vertical;line-height:1.7}
+.mdrow{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.help{font-size:.84rem;color:var(--sub);margin:8px 0 4px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ 홈 ============ -->
+<section id="home">
+  <div class="hero">
+    <h1>🐷 돼지게임<span class="en">The Pig Game · 주사위 2개 버전</span></h1>
+    <p class="lead">
+      언제 0점이 될지 모르는데 먹성 좋은 돼지처럼 계속 점수를 탐낸다 하여 <b>돼지게임</b>.<br>
+      <b>1</b>이 나오기 전에 멈춰야 점수가 남습니다. 굴릴까, 멈출까 — 그 판단을 <b>기댓값</b>으로 해봅시다.
+    </p>
+  </div>
+
+  <div class="modes">
+    <button class="mode" onclick="startMode('class')">
+      <div class="ic">🧑‍🏫</div>
+      <h3>학급 전체 모드</h3>
+      <p>교사가 화면에서 주사위를 굴리고, 학생은 <b>서 있으면 참가·앉으면 정지</b>.
+         원본 규칙 그대로 반 전체가 동시에 참여합니다. 명단을 넣으면 점수까지 자동 집계됩니다.</p>
+    </button>
+    <button class="mode" onclick="startMode('duel')">
+      <div class="ic">🎲</div>
+      <h3>턴제 대전 모드</h3>
+      <p>2~6명이 차례대로 굴리기·멈추기를 선택하는 개인/모둠 대전.
+         내 총점에 맞춘 기댓값이 실시간으로 계산되어 전략 토의에 바로 쓸 수 있습니다.</p>
+    </button>
+  </div>
+
+  <div class="setrow">
+    <label>라운드 수
+      <span class="seg" id="segRounds">
+        <button data-v="3">3</button><button data-v="5" class="on">5</button><button data-v="7">7</button>
+      </span>
+    </label>
+    <label>목표 점수 <input type="number" class="num" id="inGoal" value="100" min="10" step="10"> 점 이상</label>
+    <label style="color:var(--sub);font-weight:600;font-size:.86rem">
+      ※ 목표 점수에 먼저 도달하면 즉시 우승, 아니면 마지막 라운드 최고득점자 우승
+    </label>
+    <button class="btn ghost" onclick="showRules()">📖 규칙 보기</button>
+  </div>
+</section>
+
+<!-- ============ 학급 전체 모드 ============ -->
+<section id="cls" class="hidden">
+  <div class="topbar">
+    <div class="logo"><span class="pig">🐷</span> 돼지게임 <span class="pill">학급 전체 모드</span></div>
+    <div class="spacer"></div>
+    <button class="btn ghost" onclick="showRules()">📖 규칙</button>
+    <button class="btn ghost" onclick="openRoster()">👥 명단</button>
+    <button class="btn ghost" onclick="goHome()">↩ 처음으로</button>
+  </div>
+
+  <div class="ghead">
+    <span class="rbadge">라운드 <span id="cRound">1</span> <small>/ <span id="cRoundsT">5</span></small></span>
+    <span class="pill">목표 <span id="cGoal">100</span>점</span>
+    <span id="cStandInfo" class="pill" style="background:var(--green-l);color:var(--green)"></span>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card stage">
+        <div class="dice">
+          <div class="die" id="cD1"></div>
+          <div class="die" id="cD2"></div>
+        </div>
+        <div class="sum" id="cSum"></div>
+        <div class="pot" id="cPot">
+          <div class="lb">이번 라운드 누적 점수</div>
+          <div class="v" id="cPotV">0</div>
+        </div>
+        <div class="msg" id="cMsg">주사위를 굴려 시작하세요!</div>
+        <div class="acts">
+          <button class="btn primary big" id="cRoll" onclick="clsRoll()">🎲 주사위 굴리기</button>
+          <button class="btn stop big" id="cEnd" onclick="clsEndRound(null)">✋ 라운드 종료</button>
+        </div>
+        <div class="hint"><kbd>Space</kbd> 굴리기 · <kbd>Enter</kbd> 라운드 종료 · 명단 사용 시 학생 칸을 누르면 그 학생이 <b>앉습니다(점수 확정)</b></div>
+      </div>
+
+      <div class="card" style="margin-top:16px" id="cRosterCard">
+        <h4 style="font-size:.95rem;font-weight:800;margin-bottom:10px">
+          👥 참가 학생 <span style="color:var(--sub);font-weight:600;font-size:.82rem">— 누르면 앉기(현재 누적 점수 확정)</span>
+        </h4>
+        <div class="roster" id="cRoster"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card panel" id="cMath"></div>
+      <div class="card" style="margin-top:16px">
+        <h4 style="font-size:.95rem;font-weight:800;margin-bottom:10px">📋 라운드 기록표</h4>
+        <div id="cTable"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h4 style="font-size:.95rem;font-weight:800;margin-bottom:8px">🎲 굴린 기록</h4>
+        <div class="log" id="cLog"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 턴제 대전 모드 ============ -->
+<section id="duel" class="hidden">
+  <div class="topbar">
+    <div class="logo"><span class="pig">🐷</span> 돼지게임 <span class="pill">턴제 대전 모드</span></div>
+    <div class="spacer"></div>
+    <button class="btn ghost" onclick="showRules()">📖 규칙</button>
+    <button class="btn ghost" onclick="openPlayers()">👥 플레이어</button>
+    <button class="btn ghost" onclick="goHome()">↩ 처음으로</button>
+  </div>
+
+  <div class="ghead">
+    <span class="rbadge">라운드 <span id="dRound">1</span> <small>/ <span id="dRoundsT">5</span></small></span>
+    <span class="pill">목표 <span id="dGoal">100</span>점</span>
+    <span class="pill" style="background:var(--blue-l);color:var(--blue)" id="dTurnInfo"></span>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card stage">
+        <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px" id="dWho"></div>
+        <div class="dice">
+          <div class="die" id="dD1"></div>
+          <div class="die" id="dD2"></div>
+        </div>
+        <div class="sum" id="dSum"></div>
+        <div class="pot" id="dPot">
+          <div class="lb">이번 턴 누적 점수</div>
+          <div class="v" id="dPotV">0</div>
+        </div>
+        <div class="msg" id="dMsg">주사위를 굴려 시작하세요!</div>
+        <div class="acts">
+          <button class="btn primary big" id="dRoll" onclick="duelRoll()">🎲 굴리기</button>
+          <button class="btn stop big" id="dHold" onclick="duelHold()">✋ 멈추기</button>
+        </div>
+        <div class="hint"><kbd>Space</kbd> 굴리기 · <kbd>Enter</kbd> 멈추기</div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h4 style="font-size:.95rem;font-weight:800;margin-bottom:10px">🏁 현재 순위</h4>
+        <div class="plist" id="dPlayers"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card panel" id="dMath"></div>
+      <div class="card" style="margin-top:16px">
+        <h4 style="font-size:.95rem;font-weight:800;margin-bottom:10px">📋 라운드 기록표</h4>
+        <div id="dTable"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<!-- ============ 모달 ============ -->
+<div class="ov hidden" id="ovRules"><div class="md">
+  <h2>🐷 돼지게임 규칙</h2>
+  <ol>
+    <li>한 게임은 <b>5라운드</b>로 진행하되 3라운드 정도로도 조절 가능하다.</li>
+    <li>진행자가 <b>두 개의 주사위를 동시에</b> 굴리며, 굴리기 전에 <b>모두 일어나</b> 있다가
+        라운드에 참가하지 않을 학생만 자리에 앉는다. <i>(서 있을 경우만 각 라운드 참가로 인정)</i></li>
+    <li><b style="color:var(--red)">1이 한 개</b> 나오면 그 라운드가 종료되고, 참가중인 학생들의 라운드 점수가 <b>0점</b>이 된다.</li>
+    <li>주사위 두 개 모두 1(<b style="color:var(--red)">더블원</b>)일 때는 <b>이전 라운드 점수까지 몽땅 0점</b>으로 바뀐다.</li>
+    <li>제일 먼저 목표 점수(기본 100점)를 넘은 사람이 우승자가 된다. <i>(동점자는 가위바위보)</i></li>
+    <li>마지막 라운드까지 목표 점수 도달자가 없다면 <b>최고득점자</b>가 우승자가 된다.</li>
+    <li>이 게임은 <b>최후의 한 사람</b>이 이길 때까지 한다.</li>
+  </ol>
+  <div class="mdrow"><button class="btn primary" onclick="hide('ovRules')">닫기</button></div>
+</div></div>
+
+<div class="ov hidden" id="ovRoster"><div class="md">
+  <h2>👥 참가 학생 명단</h2>
+  <p class="help">한 줄에 한 명씩 이름(또는 번호)을 적어 주세요. 비워 두면 명단 없이 주사위·누적 점수만 표시합니다.</p>
+  <textarea class="tinput" id="taRoster" placeholder="예)&#10;1 김민준&#10;2 이서연&#10;3 박도윤"></textarea>
+  <div class="mdrow">
+    <button class="btn ghost" onclick="fillNumbers()">1~30번 자동 채우기</button>
+    <button class="btn ghost" onclick="hide('ovRoster')">취소</button>
+    <button class="btn primary" onclick="applyRoster()">적용하고 시작</button>
+  </div>
+</div></div>
+
+<div class="ov hidden" id="ovPlayers"><div class="md">
+  <h2>👥 플레이어 등록</h2>
+  <p class="help">한 줄에 한 명(또는 한 모둠)씩, 2~6명까지.</p>
+  <textarea class="tinput" id="taPlayers" placeholder="예)&#10;1모둠&#10;2모둠&#10;3모둠"></textarea>
+  <div class="mdrow">
+    <button class="btn ghost" onclick="hide('ovPlayers')">취소</button>
+    <button class="btn primary" onclick="applyPlayers()">적용하고 시작</button>
+  </div>
+</div></div>
+
+<div class="ov hidden" id="ovWin"><div class="md win">
+  <div class="trophy">🏆</div>
+  <h2 id="winName"></h2>
+  <p id="winDesc" style="color:var(--sub);font-size:1.02rem;line-height:1.7"></p>
+  <div id="winTable" style="margin-top:20px;text-align:left"></div>
+  <div class="mdrow" style="justify-content:center">
+    <button class="btn ghost" onclick="hide('ovWin')">기록 보기</button>
+    <button class="btn primary" onclick="restart()">🔄 다시 하기</button>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+/* =========================================================
+   돼지게임 (The Pig Game) — 주사위 2개 버전
+   규칙: 두 눈의 합을 누적 / 1이 한 개 → 라운드 0점 /
+        더블원 → 총점까지 0점 / 목표점수 선착 또는 최고득점자 우승
+   ========================================================= */
+
+/* ---------- 상태 ---------- */
+const S = {
+  mode:null, rounds:5, goal:100,
+  round:1, pot:0, busy:false, over:false,
+  students:[],   // {name,total,standing,roundScore}
+  useRoster:false,
+  cLog:[], cHist:[],           // cHist[r-1] = {rolls:[], reason:''}
+  players:[], cur:0, turnPot:0, dHist:[], // dHist[r-1][i] = 점수 or 'X' or 'DD'
+  myTotal:0,
+};
+const PROB = { safe:25/36, one:10/36, dbl:1/36 };
+const SAFE_AVG = 8; // 1이 없는 두 눈의 합 평균 = 4+4
+
+/* ---------- 유틸 ---------- */
+const $  = id => document.getElementById(id);
+const hide = id => $(id).classList.add('hidden');
+const show = id => $(id).classList.remove('hidden');
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const d6 = () => Math.floor(Math.random()*6)+1;
+
+/* 기댓값: 한 번 더 굴릴 때의 기대 이득
+   ΔE = (25/36)*8 − (10/36)*pot − (1/36)*(total+pot)
+      = 200/36 − (11/36)*pot − (1/36)*total          */
+function deltaE(pot,total){
+  return PROB.safe*SAFE_AVG - PROB.one*pot - PROB.dbl*(total+pot);
+}
+/* 손익분기 누적점수: 11*pot + total = 200 */
+function breakEven(total){ return (200 - total)/11; }
+
+/* 주사위 눈 배치 */
+const PIPS = {
+  1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]
+};
+function drawDie(el,v){
+  el.className = 'die' + (v===1 ? ' one' : '');
+  el.innerHTML = '';
+  const set = new Set(PIPS[v]);
+  for(let i=0;i<9;i++){
+    const c = document.createElement('span');
+    if(set.has(i)) c.className = 'p';
+    el.appendChild(c);
+  }
+}
+function animate(e1,e2,cb){
+  e1.classList.add('rolling'); e2.classList.add('rolling');
+  let n=0;
+  const iv = setInterval(()=>{ drawDie(e1,d6()); drawDie(e2,d6());
+    e1.classList.add('rolling'); e2.classList.add('rolling');
+    if(++n>=9){ clearInterval(iv);
+      e1.classList.remove('rolling'); e2.classList.remove('rolling'); cb(); }
+  },62);
+}
+
+/* ---------- 홈 / 설정 ---------- */
+$('segRounds').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  [...$('segRounds').children].forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); S.rounds = +b.dataset.v;
+});
+function showRules(){ show('ovRules'); }
+function goHome(){ hide('cls'); hide('duel'); show('home'); S.mode=null; }
+function restart(){ hide('ovWin'); startMode(S.mode); }
+
+function startMode(m){
+  S.mode=m; S.goal = Math.max(10, +$('inGoal').value||100);
+  S.round=1; S.pot=0; S.over=false; S.busy=false; S.turnPot=0; S.cur=0;
+  S.cLog=[]; S.cHist=[]; S.dHist=[]; S.myTotal=0;
+  hide('home');
+  if(m==='class'){
+    S.students.forEach(s=>{ s.total=0; s.standing=true; s.roundScore=null; s.hist=[]; });
+    $('cGoal').textContent=S.goal; $('cRoundsT').textContent=S.rounds;
+    show('cls');
+    if(!S.students.length){ $('taRoster').value=''; show('ovRoster'); }
+    else clsNewRound(true);
+    clsRender();
+  }else{
+    if(!S.players.length){
+      $('taPlayers').value='1모둠\n2모둠';
+      show('ovPlayers'); show('duel');
+      $('dGoal').textContent=S.goal; $('dRoundsT').textContent=S.rounds;
+      return;
+    }
+    S.players.forEach(p=>{p.total=0;});
+    $('dGoal').textContent=S.goal; $('dRoundsT').textContent=S.rounds;
+    show('duel'); duelNewRound(); duelRender();
+  }
+}
+
+/* =========================================================
+   학급 전체 모드
+   ========================================================= */
+function fillNumbers(){
+  $('taRoster').value = Array.from({length:30},(_,i)=>(i+1)+'번').join('\n');
+}
+function openRoster(){
+  $('taRoster').value = S.students.map(s=>s.name).join('\n');
+  show('ovRoster');
+}
+function applyRoster(){
+  const names = $('taRoster').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  S.students = names.map(n=>({name:n,total:0,standing:true,roundScore:null,hist:[]}));
+  S.useRoster = names.length>0;
+  hide('ovRoster');
+  S.round=1; S.pot=0; S.over=false; S.cLog=[]; S.cHist=[];
+  clsNewRound(true); clsRender();
+}
+function clsNewRound(first){
+  S.pot=0; S.busy=false;
+  S.students.forEach(s=>{ s.standing=true; s.roundScore=null; });
+  S.cHist[S.round-1] = {rolls:[], reason:''};
+  $('cMsg').textContent = first ? '주사위를 굴려 시작하세요!' : `라운드 ${S.round} 시작! 참가할 학생은 모두 일어섭니다.`;
+  $('cMsg').className='msg info';
+  $('cSum').textContent=''; $('cPot').classList.remove('danger');
+  drawDieBlank($('cD1')); drawDieBlank($('cD2'));
+}
+function drawDieBlank(el){ el.className='die'; el.innerHTML='';
+  for(let i=0;i<9;i++) el.appendChild(document.createElement('span')); }
+
+function clsRoll(){
+  if(S.busy||S.over) return;
+  S.busy=true; $('cRoll').disabled=true; $('cEnd').disabled=true;
+  animate($('cD1'),$('cD2'),()=>{
+    const a=d6(), b=d6();
+    drawDie($('cD1'),a); drawDie($('cD2'),b);
+    const h = S.cHist[S.round-1]; h.rolls.push([a,b]);
+    const ones = (a===1)+(b===1);
+    $('cSum').textContent = ones===0 ? `${a} + ${b} = ${a+b}` : `${a} , ${b}`;
+    if(ones===2){
+      $('cMsg').textContent='💥 더블원! 참가중인 학생 전원 총점까지 0점!';
+      $('cMsg').className='msg bad'; $('cPot').classList.add('danger');
+      clsLog(`R${S.round}`, `${a},${b}`, '더블원 — 총점 0');
+      setTimeout(()=>clsEndRound('DD'),900);
+    }else if(ones===1){
+      $('cMsg').textContent='😱 1이 나왔습니다! 서 있던 학생은 이번 라운드 0점!';
+      $('cMsg').className='msg bad'; $('cPot').classList.add('danger');
+      clsLog(`R${S.round}`, `${a},${b}`, '라운드 종료 — 0점');
+      setTimeout(()=>clsEndRound('X'),900);
+    }else{
+      S.pot += a+b;
+      $('cMsg').textContent=`안전! +${a+b}점 — 계속 갈까요, 앉을까요?`;
+      $('cMsg').className='msg good';
+      clsLog(`R${S.round}`, `${a},${b}`, `+${a+b} → 누적 ${S.pot}`);
+      S.busy=false; $('cRoll').disabled=false; $('cEnd').disabled=false;
+      clsRender();
+    }
+  });
+}
+function clsLog(r,dice,txt){
+  S.cLog.unshift(`<b>${r}</b> 🎲 ${dice} · ${txt}`);
+  if(S.cLog.length>60) S.cLog.pop();
+}
+function clsSit(i){
+  if(S.over||S.busy) return;
+  const s=S.students[i];
+  if(!s.standing) return;
+  s.standing=false; s.roundScore=S.pot; s.total+=S.pot;
+  clsRender();
+  if(S.students.length && S.students.every(x=>!x.standing)){
+    $('cMsg').textContent='모두 앉았습니다 — 라운드 종료!';
+    $('cMsg').className='msg info';
+    setTimeout(()=>clsEndRound('ALLSIT'),600);
+  }
+}
+function clsEndRound(reason){
+  if(S.over) return;
+  S.busy=true;
+  const h=S.cHist[S.round-1]; h.reason=reason||'STOP';
+  if(reason==='X'||reason==='DD'){
+    S.students.forEach(s=>{
+      if(s.standing){
+        s.roundScore = reason==='DD' ? 'DD' : 0;
+        if(reason==='DD') s.total = 0;
+        s.standing=false;
+      }
+    });
+  }else{
+    // 진행자가 수동 종료: 서 있는 학생은 현재 누적을 획득
+    S.students.forEach(s=>{
+      if(s.standing){ s.roundScore=S.pot; s.total+=S.pot; s.standing=false; }
+    });
+  }
+  h.pot = S.pot;
+  S.students.forEach(s=>{ s.hist[S.round-1] = s.roundScore; });
+  clsRender();
+
+  // 목표 도달 확인
+  const reached = S.students.filter(s=>s.total>=S.goal);
+  if(reached.length){
+    const top = Math.max(...reached.map(s=>s.total));
+    const win = reached.filter(s=>s.total===top);
+    return finish(win, `${S.goal}점 이상 도달!`);
+  }
+  if(S.round>=S.rounds){
+    if(S.students.length){
+      const top=Math.max(...S.students.map(s=>s.total));
+      const win=S.students.filter(s=>s.total===top);
+      return finish(win, `${S.rounds}라운드 종료 — 최고득점자 우승`);
+    }
+    S.over=true;
+    $('cMsg').textContent=`${S.rounds}라운드가 모두 끝났습니다!`;
+    $('cMsg').className='msg info';
+    $('cRoll').disabled=true; $('cEnd').disabled=true;
+    return;
+  }
+  S.round++;
+  $('cRound').textContent=S.round;
+  setTimeout(()=>{ clsNewRound(false); clsRender();
+    $('cRoll').disabled=false; $('cEnd').disabled=false; },800);
+}
+function clsRender(){
+  $('cPotV').textContent=S.pot;
+  $('cRound').textContent=S.round;
+  const standing=S.students.filter(s=>s.standing).length;
+  $('cStandInfo').textContent = S.students.length
+    ? `참가중 ${standing}명 / 전체 ${S.students.length}명` : '명단 없이 진행중';
+  $('cRosterCard').style.display = S.students.length ? '' : 'none';
+  $('cRoster').innerHTML = S.students.map((s,i)=>{
+    let cls='chip '+(s.standing?'stand':(s.roundScore==='DD'?'zero':'sit'));
+    let sc = s.standing ? `${s.total}점 · 참가중`
+      : (s.roundScore==='DD' ? `${s.total}점 · 더블원💥`
+      : `${s.total}점 · +${s.roundScore??0}`);
+    return `<button class="${cls}" onclick="clsSit(${i})">${esc(s.name)}<span class="sc">${sc}</span></button>`;
+  }).join('');
+  $('cLog').innerHTML = S.cLog.join('<br>') || '아직 굴린 기록이 없습니다.';
+  renderMath('cMath', S.pot, S.useRoster ? null : S.myTotal, true);
+  clsTable();
+}
+function clsTable(){
+  if(!S.students.length){
+    $('cTable').innerHTML = `<table><thead><tr><th>라운드</th><th>굴린 횟수</th><th>누적</th><th>결과</th></tr></thead><tbody>`
+      + S.cHist.map((h,i)=>{
+        if(!h) return '';
+        const r = h.reason==='DD'?'<span class="dd">더블원</span>'
+          : h.reason==='X'?'<span class="z">1 등장</span>'
+          : h.reason?'멈춤':'진행중';
+        return `<tr><td>${i+1}</td><td>${h.rolls.length}</td><td>${h.reason?(h.pot??0):S.pot}</td><td>${r}</td></tr>`;
+      }).join('') + `</tbody></table>`;
+    return;
+  }
+  const rs = Math.max(1, S.round);
+  const sorted = [...S.students].sort((a,b)=>b.total-a.total).slice(0,40);
+  let html = '<div style="overflow-x:auto;max-height:340px"><table><thead><tr>'
+    + '<th class="nm" style="text-align:left">학생</th>';
+  for(let r=1;r<=rs;r++) html += `<th>R${r}</th>`;
+  html += '<th>총점</th></tr></thead><tbody>';
+  sorted.forEach(s=>{
+    html += `<tr><td class="nm">${esc(s.name)}</td>`;
+    for(let r=1;r<=rs;r++) html += `<td>${fmtCell(s.hist ? s.hist[r-1] : undefined)}</td>`;
+    html += `<td style="font-weight:800">${s.total}</td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  $('cTable').innerHTML = html;
+}
+function fmtCell(v){
+  if(v===undefined||v===null) return '–';
+  if(v==='DD') return '<span class="dd">0💥</span>';
+  if(v===0) return '<span class="z">0</span>';
+  return v;
+}
+
+/* =========================================================
+   턴제 대전 모드
+   ========================================================= */
+function openPlayers(){
+  $('taPlayers').value = S.players.map(p=>p.name).join('\n');
+  show('ovPlayers');
+}
+function applyPlayers(){
+  let names = $('taPlayers').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,6);
+  if(names.length<2) names = ['1모둠','2모둠'];
+  S.players = names.map(n=>({name:n,total:0}));
+  hide('ovPlayers');
+  S.round=1; S.cur=0; S.turnPot=0; S.over=false; S.dHist=[];
+  $('dGoal').textContent=S.goal; $('dRoundsT').textContent=S.rounds;
+  duelNewRound(); duelRender();
+}
+function duelNewRound(){
+  S.dHist[S.round-1] = new Array(S.players.length).fill(undefined);
+  S.cur=0; S.turnPot=0; S.busy=false;
+  duelStartTurn();
+}
+function duelStartTurn(){
+  S.turnPot=0; S.busy=false;
+  $('dMsg').textContent=`${S.players[S.cur].name} 차례입니다!`;
+  $('dMsg').className='msg info';
+  $('dSum').textContent=''; $('dPot').classList.remove('danger');
+  drawDieBlank($('dD1')); drawDieBlank($('dD2'));
+  $('dRoll').disabled=false; $('dHold').disabled=true;
+  duelRender();
+}
+function duelRoll(){
+  if(S.busy||S.over) return;
+  S.busy=true; $('dRoll').disabled=true; $('dHold').disabled=true;
+  animate($('dD1'),$('dD2'),()=>{
+    const a=d6(), b=d6(), p=S.players[S.cur];
+    drawDie($('dD1'),a); drawDie($('dD2'),b);
+    const ones=(a===1)+(b===1);
+    $('dSum').textContent = ones===0 ? `${a} + ${b} = ${a+b}` : `${a} , ${b}`;
+    if(ones===2){
+      p.total=0; S.turnPot=0;
+      S.dHist[S.round-1][S.cur]='DD';
+      $('dMsg').textContent=`💥 더블원! ${p.name}의 총점이 0점이 되었습니다.`;
+      $('dMsg').className='msg bad'; $('dPot').classList.add('danger');
+      duelRender(); setTimeout(duelNext,1300);
+    }else if(ones===1){
+      S.turnPot=0;
+      S.dHist[S.round-1][S.cur]=0;
+      $('dMsg').textContent=`😱 1이 나왔습니다! 이번 턴 0점.`;
+      $('dMsg').className='msg bad'; $('dPot').classList.add('danger');
+      duelRender(); setTimeout(duelNext,1300);
+    }else{
+      S.turnPot += a+b;
+      $('dMsg').textContent=`안전! +${a+b}점`;
+      $('dMsg').className='msg good';
+      S.busy=false; $('dRoll').disabled=false; $('dHold').disabled=false;
+      duelRender();
+    }
+  });
+}
+function duelHold(){
+  if(S.busy||S.over||S.turnPot===0) return;
+  const p=S.players[S.cur];
+  p.total += S.turnPot;
+  S.dHist[S.round-1][S.cur]=S.turnPot;
+  $('dMsg').textContent=`✅ ${p.name} +${S.turnPot}점 확정 (총 ${p.total}점)`;
+  $('dMsg').className='msg info';
+  S.turnPot=0; S.busy=true; duelRender();
+  if(p.total>=S.goal){ return finish([p], `${S.goal}점 이상 도달!`); }
+  setTimeout(duelNext,1000);
+}
+function duelNext(){
+  if(S.over) return;
+  S.cur++;
+  if(S.cur>=S.players.length){
+    if(S.round>=S.rounds){
+      const top=Math.max(...S.players.map(p=>p.total));
+      return finish(S.players.filter(p=>p.total===top), `${S.rounds}라운드 종료 — 최고득점자 우승`);
+    }
+    S.round++; $('dRound').textContent=S.round;
+    duelNewRound(); return;
+  }
+  duelStartTurn();
+}
+function duelRender(){
+  $('dPotV').textContent=S.turnPot;
+  $('dRound').textContent=S.round;
+  const p=S.players[S.cur];
+  $('dWho').textContent = p ? `🎯 ${p.name}` : '';
+  $('dTurnInfo').textContent = p ? `${S.cur+1}번째 / ${S.players.length}명` : '';
+  $('dPlayers').innerHTML = S.players.map((q,i)=>`
+    <div class="pl ${i===S.cur?'cur':''}">
+      <div class="av">${i+1}</div>
+      <div class="nm">${esc(q.name)}</div>
+      <div class="tt">${q.total}<small>점</small></div>
+    </div>`).join('');
+  renderMath('dMath', S.turnPot, p?p.total:0, false);
+  duelTable();
+}
+function duelTable(){
+  let html='<div style="overflow-x:auto"><table><thead><tr><th class="nm" style="text-align:left">플레이어</th>';
+  for(let r=1;r<=S.round;r++) html+=`<th>R${r}</th>`;
+  html+='<th>총점</th></tr></thead><tbody>';
+  S.players.forEach((p,i)=>{
+    html+=`<tr><td class="nm">${esc(p.name)}</td>`;
+    for(let r=1;r<=S.round;r++){
+      const v = S.dHist[r-1] ? S.dHist[r-1][i] : undefined;
+      html+=`<td>${fmtCell(v)}</td>`;
+    }
+    html+=`<td style="font-weight:800">${p.total}</td></tr>`;
+  });
+  html+='</tbody></table></div>';
+  $('dTable').innerHTML=html;
+}
+
+/* =========================================================
+   확률 · 기댓값 패널
+   ========================================================= */
+function renderMath(target, pot, total, allowInput){
+  const t = (total===null||total===undefined) ? S.myTotal : total;
+  const dE = deltaE(pot, t);
+  const be = breakEven(t);
+  const good = dE>0;
+  const pct = x => (x*100).toFixed(1)+'%';
+  let html = `
+  <h4>📐 확률과 기댓값 <span class="tag">한 번 더 굴린다면?</span></h4>
+  <div class="prow"><span class="nm">안전 (1 없음)</span>
+    <span class="bar"><i style="width:${PROB.safe*100}%;background:var(--green)"></i></span>
+    <span class="vv">25/36 = ${pct(PROB.safe)}</span></div>
+  <div class="prow"><span class="nm">1이 한 개</span>
+    <span class="bar"><i style="width:${PROB.one*100}%;background:var(--gold)"></i></span>
+    <span class="vv">10/36 = ${pct(PROB.one)}</span></div>
+  <div class="prow"><span class="nm">더블원 💥</span>
+    <span class="bar"><i style="width:${Math.max(PROB.dbl*100,1.5)}%;background:var(--red)"></i></span>
+    <span class="vv">1/36 = ${pct(PROB.dbl)}</span></div>
+
+  <div class="ev ${good?'':'neg'}">
+    <div class="t">${good?'👍 한 번 더 굴리는 쪽이 유리':'✋ 지금 멈추는 쪽이 유리'}</div>
+    <div class="big">기대 이득 ${dE>=0?'+':''}${dE.toFixed(2)}점</div>
+    <div class="fm">
+      ΔE = <b>25/36</b>×8 − <b>10/36</b>×${pot} − <b>1/36</b>×${pot+t}
+      = ${dE.toFixed(2)}<br>
+      · 1이 없는 두 눈의 합 평균 = 4+4 = <b>8</b><br>
+      · 손익분기: 11×(라운드 누적) + (총점) = 200<br>
+      &nbsp;&nbsp;→ 총점 ${t}점이면 <b>누적 ${be.toFixed(1)}점</b>에서 멈추는 것이 기준
+    </div>
+  </div>`;
+  if(allowInput){
+    html += `<div class="mytotal">내 총점
+      <input type="number" class="num" value="${S.myTotal}" min="0" step="5"
+        onchange="S.myTotal=Math.max(0,+this.value||0);clsRender()">
+      점을 기준으로 계산</div>`;
+  }
+  $(target).innerHTML = html;
+}
+
+/* =========================================================
+   종료 처리
+   ========================================================= */
+function finish(winners, desc){
+  S.over=true; S.busy=true;
+  ['cRoll','cEnd','dRoll','dHold'].forEach(id=>{ const e=$(id); if(e) e.disabled=true; });
+  const names = winners.map(w=>w.name).join(', ');
+  $('winName').textContent = winners.length>1 ? `공동 우승: ${names}` : `우승! ${names}`;
+  $('winDesc').innerHTML = desc +
+    (winners.length>1 ? '<br><b>동점자는 가위바위보로 최종 우승자를 정하세요!</b>' : '') +
+    `<br>최종 점수 <b>${winners[0].total}점</b>`;
+  const list = (S.mode==='class'?S.students:S.players)
+    .slice().sort((a,b)=>b.total-a.total).slice(0,10);
+  $('winTable').innerHTML = '<table><thead><tr><th class="nm" style="text-align:left">순위</th>'
+    + '<th class="nm" style="text-align:left">이름</th><th>총점</th></tr></thead><tbody>'
+    + list.map((p,i)=>`<tr><td class="nm">${i+1}</td><td class="nm">${esc(p.name)}</td>`
+      + `<td style="font-weight:800">${p.total}</td></tr>`).join('')
+    + '</tbody></table>';
+  show('ovWin');
+}
+
+/* ---------- 키보드 ---------- */
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+  if(document.querySelector('.ov:not(.hidden)')) return;
+  if(e.code==='Space'){ e.preventDefault();
+    if(S.mode==='class') clsRoll(); else if(S.mode==='duel') duelRoll(); }
+  if(e.code==='Enter'){ e.preventDefault();
+    if(S.mode==='class') clsEndRound(null); else if(S.mode==='duel') duelHold(); }
+});
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{
+  if(e.target===o) o.classList.add('hidden');
+}));
+
+/* 초기 주사위 */
+drawDieBlank($('cD1')); drawDieBlank($('cD2'));
+drawDieBlank($('dD1')); drawDieBlank($('dD2'));
+</script>
+</body>
+</html>
